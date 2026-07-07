@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로또 추첨기</title>
+    <style>
+      :root {
+        --primary: #e60023;
+        --primary-pressed: #cc001f;
+        --ink: #000000;
+        --ink-soft: #211922;
+        --body: #33332e;
+        --mute: #62625b;
+        --ash: #91918c;
+        --hairline: #dadad3;
+        --hairline-soft: #e5e5e0;
+        --canvas: #ffffff;
+        --surface-soft: #fbfbf9;
+        --surface-card: #f6f6f3;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--surface-soft);
+        color: var(--body);
+      }
+
+      body {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .shell {
+        width: min(1280px, calc(100% - 48px));
+        margin: 0 auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .topbar-inner {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .brand-mark {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: var(--primary);
+      }
+
+      .nav-note {
+        color: var(--mute);
+        font-size: 14px;
+      }
+
+      .cta {
+        appearance: none;
+        border: 0;
+        border-radius: 9999px;
+        padding: 11px 22px;
+        font: inherit;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+      }
+
+      .cta:hover {
+        transform: translateY(-1px);
+      }
+
+      .cta:active {
+        transform: translateY(0);
+      }
+
+      .cta-primary {
+        background: var(--primary);
+        color: var(--canvas);
+      }
+
+      .cta-primary:hover {
+        background: var(--primary-pressed);
+      }
+
+      .cta-secondary {
+        background: var(--hairline-soft);
+        color: var(--ink);
+      }
+
+      main {
+        padding: 32px 0 64px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+        gap: 24px;
+        align-items: start;
+        padding: 28px 0 24px;
+      }
+
+      .eyebrow {
+        margin: 0 0 18px;
+        color: var(--mute);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--ink);
+        font-size: clamp(48px, 7vw, 70px);
+        line-height: 1.08;
+        letter-spacing: -1.2px;
+        max-width: 11ch;
+      }
+
+      .lead {
+        margin: 20px 0 0;
+        max-width: 56ch;
+        font-size: 17px;
+        line-height: 1.47;
+        color: var(--body);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .summary-card {
+        border: 1px solid var(--hairline);
+        border-radius: 16px;
+        background: var(--canvas);
+        padding: 20px;
+      }
+
+      .summary-title {
+        margin: 0 0 6px;
+        font-size: 18px;
+        line-height: 1.3;
+        letter-spacing: 0;
+        color: var(--ink);
+      }
+
+      .summary-copy {
+        margin: 0;
+        color: var(--mute);
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      .chip {
+        appearance: none;
+        border: 1px solid var(--hairline);
+        background: var(--surface-card);
+        color: var(--ink);
+        border-radius: 9999px;
+        padding: 8px 16px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+
+      .chip:hover {
+        background: var(--hairline-soft);
+      }
+
+      .chip.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--canvas);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      .meta {
+        border-radius: 16px;
+        border: 1px solid var(--hairline);
+        background: var(--surface-card);
+        padding: 16px;
+      }
+
+      .meta-label {
+        display: block;
+        color: var(--mute);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-bottom: 6px;
+      }
+
+      .meta-value {
+        display: block;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .section {
+        margin-top: 32px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 28px;
+        line-height: 1.2;
+        letter-spacing: -1.2px;
+        color: var(--ink);
+      }
+
+      .section-head p {
+        margin: 0;
+        color: var(--mute);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .masonry {
+        column-gap: 8px;
+        column-count: 4;
+      }
+
+      .ticket-card {
+        break-inside: avoid;
+        margin: 0 0 8px;
+        border-radius: 16px;
+        border: 1px solid var(--hairline);
+        background: var(--canvas);
+        padding: 16px;
+      }
+
+      .ticket-card.featured {
+        background: var(--surface-card);
+      }
+
+      .ticket-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .ticket-name {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .ticket-time {
+        color: var(--mute);
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
+      .ball-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .ball {
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--hairline);
+        background: var(--surface-soft);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .bonus {
+        margin-top: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 9999px;
+        background: var(--primary);
+        color: var(--canvas);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .ticket-note {
+        margin-top: 12px;
+        color: var(--mute);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .history-card .ticket-note {
+        display: none;
+      }
+
+      .empty-state {
+        border: 1px dashed var(--hairline);
+        border-radius: 16px;
+        background: var(--surface-soft);
+        padding: 24px;
+        color: var(--mute);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .bottom {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 24px;
+        margin-top: 32px;
+        align-items: start;
+      }
+
+      .side-panel {
+        border-radius: 16px;
+        border: 1px solid var(--hairline);
+        background: var(--canvas);
+        padding: 20px;
+      }
+
+      .side-panel h3 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        line-height: 1.25;
+        color: var(--ink);
+      }
+
+      .history-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .history-item {
+        border-radius: 16px;
+        border: 1px solid var(--hairline-soft);
+        background: var(--surface-card);
+        padding: 14px;
+      }
+
+      .history-item strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink);
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .history-item span {
+        display: block;
+        color: var(--mute);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .shake {
+        animation: shake 220ms ease-in-out;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-4px);
+        }
+        40% {
+          transform: translateX(4px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+
+      @media (max-width: 1100px) {
+        .hero,
+        .bottom {
+          grid-template-columns: 1fr;
+        }
+
+        .masonry {
+          column-count: 3;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .shell {
+          width: min(100% - 24px, 1280px);
+        }
+
+        main {
+          padding-top: 24px;
+        }
+
+        h1 {
+          font-size: clamp(40px, 12vw, 56px);
+        }
+
+        .topbar-inner {
+          height: auto;
+          padding: 12px 0;
+          flex-wrap: wrap;
+        }
+
+        .meta-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .masonry {
+          column-count: 2;
+        }
+
+      }
+
+      @media (max-width: 520px) {
+        .masonry {
+          column-count: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>로또 추첨기</span>
+        </div>
+        <div class="nav-note">크림 배경, 빨간 CTA, 카드 중심 구성</div>
+        <button class="cta cta-primary" id="drawBtnTop" type="button">추첨하기</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="shell">
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Pinterest 디자인 시스템 반영</p>
+            <h1>오늘의 번호를, 카드처럼 정리해서 뽑아보세요.</h1>
+            <p class="lead">
+              1부터 45까지 중복 없이 6개를 뽑고, 보너스 번호까지 같이 보여줍니다.
+              크림톤 크롬과 16px 카드, 빨간 주요 버튼을 적용해서 디자인 기준에 맞췄습니다.
+            </p>
+            <div class="hero-actions">
+              <button class="cta cta-primary" id="drawBtn" type="button">새 추첨</button>
+              <button class="cta cta-secondary" id="resetBtn" type="button">기록 지우기</button>
+            </div>
+            <div class="chip-row" aria-label="생성할 조합 수">
+              <button class="chip active" type="button" data-count="1">1장</button>
+              <button class="chip" type="button" data-count="3">3장</button>
+              <button class="chip" type="button" data-count="5">5장</button>
+              <button class="chip" type="button" data-count="10">10장</button>
+            </div>
+          </div>
+
+          <aside class="summary-card">
+            <h2 class="summary-title">이번 회차 설정</h2>
+            <p class="summary-copy">현재 생성 수: <strong id="countLabel">3장</strong></p>
+
+            <div class="meta-grid">
+              <div class="meta">
+                <span class="meta-label">추첨 규칙</span>
+                <span class="meta-value">6 / 45</span>
+              </div>
+              <div class="meta">
+                <span class="meta-label">보너스</span>
+                <span class="meta-value">1개</span>
+              </div>
+              <div class="meta">
+                <span class="meta-label">기록</span>
+                <span class="meta-value" id="drawCount">0회</span>
+              </div>
+            </div>
+
+            <p class="ticket-note">
+              버튼을 누르면 결과가 아래 카드 그리드에 쌓입니다. 카드 목록은 최근 추첨 순서대로 유지됩니다.
+            </p>
+          </aside>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <h2>추첨 결과</h2>
+              <p id="stamp">아직 추첨하지 않았어요</p>
+            </div>
+            <p>카드형 그리드로 결과를 정리했습니다.</p>
+          </div>
+          <div id="ticketGrid" class="masonry">
+            <div class="empty-state">아직 결과가 없습니다. 새 추첨을 눌러 번호를 뽑아보세요.</div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <h2>역대 당첨번호</h2>
+              <p>공식 동행복권 최근 20회차입니다.</p>
+            </div>
+            <p id="officialSource">공식 결과를 바탕으로 정리했습니다.</p>
+          </div>
+          <div id="officialHistoryGrid" class="masonry">
+            <div class="empty-state">역대 당첨번호를 불러오는 중입니다.</div>
+          </div>
+        </section>
+
+        <section class="bottom">
+          <div class="side-panel">
+            <h3>최근 추첨 기록</h3>
+            <div id="historyList" class="history-list">
+              <div class="empty-state">아직 기록이 없습니다.</div>
+            </div>
+          </div>
+          <div class="side-panel">
+            <h3>디자인 반영 포인트</h3>
+            <div class="history-list">
+              <div class="history-item">
+                <strong>크림 배경</strong>
+                <span>전체 표면을 밝고 따뜻한 톤으로 맞췄습니다.</span>
+              </div>
+              <div class="history-item">
+                <strong>빨간 CTA</strong>
+                <span>주요 액션만 Pinterest Red로 강조했습니다.</span>
+              </div>
+              <div class="history-item">
+                <strong>16px 카드</strong>
+                <span>결과와 기록을 모두 둥근 카드로 정리했습니다.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const drawBtn = document.getElementById("drawBtn");
+      const drawBtnTop = document.getElementById("drawBtnTop");
+      const resetBtn = document.getElementById("resetBtn");
+      const ticketGrid = document.getElementById("ticketGrid");
+      const officialHistoryGrid = document.getElementById("officialHistoryGrid");
+      const historyList = document.getElementById("historyList");
+      const stamp = document.getElementById("stamp");
+      const drawCount = document.getElementById("drawCount");
+      const countLabel = document.getElementById("countLabel");
+      const countButtons = Array.from(document.querySelectorAll("[data-count]"));
+      const officialSource = document.getElementById("officialSource");
+
+      let drawTotal = 0;
+      let selectedCount = 3;
+      let drawHistory = [];
+
+      const officialHistory = [
+        {
+          round: 1231,
+          date: "20260704",
+          numbers: [4, 13, 14, 18, 31, 38],
+          bonus: 15,
+        },
+        {
+          round: 1230,
+          date: "20260627",
+          numbers: [3, 8, 9, 22, 28, 42],
+          bonus: 45,
+        },
+        {
+          round: 1229,
+          date: "20260620",
+          numbers: [12, 13, 29, 34, 37, 42],
+          bonus: 16,
+        },
+        {
+          round: 1228,
+          date: "20260613",
+          numbers: [24, 29, 30, 31, 35, 44],
+          bonus: 1,
+        },
+        {
+          round: 1227,
+          date: "20260606",
+          numbers: [1, 14, 16, 34, 41, 44],
+          bonus: 13,
+        },
+        {
+          round: 1226,
+          date: "20260530",
+          numbers: [4, 6, 13, 17, 26, 28],
+          bonus: 41,
+        },
+        {
+          round: 1225,
+          date: "20260523",
+          numbers: [8, 9, 19, 25, 41, 42],
+          bonus: 33,
+        },
+        {
+          round: 1224,
+          date: "20260516",
+          numbers: [9, 18, 21, 27, 44, 45],
+          bonus: 28,
+        },
+        {
+          round: 1223,
+          date: "20260509",
+          numbers: [16, 18, 20, 32, 33, 39],
+          bonus: 26,
+        },
+        {
+          round: 1222,
+          date: "20260502",
+          numbers: [4, 11, 17, 22, 32, 41],
+          bonus: 34,
+        },
+        {
+          round: 1221,
+          date: "20260425",
+          numbers: [6, 13, 18, 28, 30, 36],
+          bonus: 9,
+        },
+        {
+          round: 1220,
+          date: "20260418",
+          numbers: [2, 22, 25, 28, 34, 43],
+          bonus: 16,
+        },
+        {
+          round: 1219,
+          date: "20260411",
+          numbers: [1, 2, 15, 28, 39, 45],
+          bonus: 31,
+        },
+        {
+          round: 1218,
+          date: "20260404",
+          numbers: [3, 28, 31, 32, 42, 45],
+          bonus: 25,
+        },
+        {
+          round: 1217,
+          date: "20260328",
+          numbers: [8, 10, 15, 20, 29, 31],
+          bonus: 41,
+        },
+        {
+          round: 1216,
+          date: "20260321",
+          numbers: [3, 10, 14, 15, 23, 24],
+          bonus: 25,
+        },
+        {
+          round: 1215,
+          date: "20260314",
+          numbers: [13, 15, 19, 21, 44, 45],
+          bonus: 39,
+        },
+        {
+          round: 1214,
+          date: "20260307",
+          numbers: [10, 15, 19, 27, 30, 33],
+          bonus: 14,
+        },
+        {
+          round: 1213,
+          date: "20260228",
+          numbers: [5, 11, 25, 27, 36, 38],
+          bonus: 2,
+        },
+        {
+          round: 1212,
+          date: "20260221",
+          numbers: [5, 8, 25, 31, 41, 44],
+          bonus: 45,
+        },
+      ];
+
+      function formatTime(date) {
+        return new Intl.DateTimeFormat("ko-KR", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(date);
+      }
+
+      function shuffle(array) {
+        const copy = [...array];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function pickTicket() {
+        const numbers = shuffle(Array.from({ length: 45 }, (_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b);
+        const remaining = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => !numbers.includes(n));
+        const bonus = remaining[Math.floor(Math.random() * remaining.length)];
+        return { numbers, bonus };
+      }
+
+      function renderTickets(list, timeLabel) {
+        if (!list.length) {
+          ticketGrid.innerHTML = '<div class="empty-state">아직 결과가 없습니다. 새 추첨을 눌러 번호를 뽑아보세요.</div>';
+          return;
+        }
+
+        ticketGrid.innerHTML = "";
+
+        list.forEach((ticket, index) => {
+          const card = document.createElement("article");
+          card.className = `ticket-card${index === 0 ? " featured" : ""}`;
+
+          const top = document.createElement("div");
+          top.className = "ticket-top";
+
+          const title = document.createElement("h3");
+          title.className = "ticket-name";
+          title.textContent = `조합 ${index + 1}`;
+
+          const time = document.createElement("div");
+          time.className = "ticket-time";
+          time.textContent = timeLabel;
+
+          top.appendChild(title);
+          top.appendChild(time);
+          card.appendChild(top);
+
+          const balls = document.createElement("div");
+          balls.className = "ball-row";
+
+          ticket.numbers.forEach((num) => {
+            const ball = document.createElement("div");
+            ball.className = "ball";
+            ball.textContent = num;
+            balls.appendChild(ball);
+          });
+
+          card.appendChild(balls);
+
+          const bonus = document.createElement("div");
+          bonus.className = "bonus";
+          bonus.textContent = `보너스 ${ticket.bonus}`;
+          card.appendChild(bonus);
+
+          const note = document.createElement("div");
+          note.className = "ticket-note";
+          note.textContent = "중복 없이 뽑힌 6개 번호와 보너스 번호입니다.";
+          card.appendChild(note);
+
+          ticketGrid.appendChild(card);
+        });
+      }
+
+      function renderHistory() {
+        if (!drawHistory.length) {
+          historyList.innerHTML = '<div class="empty-state">아직 기록이 없습니다.</div>';
+          return;
+        }
+
+        historyList.innerHTML = "";
+
+        drawHistory.slice(0, 5).forEach((entry, index) => {
+          const item = document.createElement("div");
+          item.className = "history-item";
+
+          const title = document.createElement("strong");
+          title.textContent = `${drawHistory.length - index}번째 추첨 · ${entry.count}장`;
+
+          const body = document.createElement("span");
+          body.textContent = `${entry.time} · ${entry.tickets.map((ticket) => `${ticket.numbers.join(", ")} + ${ticket.bonus}`).join(" | ")}`;
+
+          item.appendChild(title);
+          item.appendChild(body);
+          historyList.appendChild(item);
+        });
+      }
+
+      function renderOfficialHistory() {
+        officialSource.textContent = "동행복권 공식 회차별 당첨번호";
+        officialHistoryGrid.innerHTML = "";
+
+        officialHistory.forEach((entry) => {
+          const card = document.createElement("article");
+          card.className = "ticket-card history-card";
+
+          const top = document.createElement("div");
+          top.className = "ticket-top";
+
+          const title = document.createElement("h3");
+          title.className = "ticket-name";
+          title.textContent = `${entry.round}회`;
+
+          const time = document.createElement("div");
+          time.className = "ticket-time";
+          time.textContent = `${entry.date.slice(0, 4)}.${entry.date.slice(4, 6)}.${entry.date.slice(6, 8)}`;
+
+          top.appendChild(title);
+          top.appendChild(time);
+          card.appendChild(top);
+
+          const balls = document.createElement("div");
+          balls.className = "ball-row";
+
+          entry.numbers.forEach((num) => {
+            const ball = document.createElement("div");
+            ball.className = "ball";
+            ball.textContent = num;
+            balls.appendChild(ball);
+          });
+
+          card.appendChild(balls);
+
+          const bonus = document.createElement("div");
+          bonus.className = "bonus";
+          bonus.textContent = `보너스 ${entry.bonus}`;
+          card.appendChild(bonus);
+
+          officialHistoryGrid.appendChild(card);
+        });
+      }
+
+      function updateCountButtons() {
+        countButtons.forEach((button) => {
+          const value = Number(button.dataset.count);
+          button.classList.toggle("active", value === selectedCount);
+        });
+        countLabel.textContent = `${selectedCount}장`;
+      }
+
+      function draw() {
+        const generated = Array.from({ length: selectedCount }, pickTicket);
+        const timeLabel = formatTime(new Date());
+
+        drawTotal += 1;
+        drawHistory.unshift({
+          count: selectedCount,
+          tickets: generated,
+          time: timeLabel,
+        });
+
+        renderTickets(generated, timeLabel);
+        renderHistory();
+
+        stamp.textContent = `${timeLabel} 추첨`;
+        drawCount.textContent = `${drawTotal}회`;
+
+        ticketGrid.classList.remove("shake");
+        void ticketGrid.offsetWidth;
+        ticketGrid.classList.add("shake");
+      }
+
+      countButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedCount = Number(button.dataset.count);
+          updateCountButtons();
+        });
+      });
+
+      drawBtn.addEventListener("click", draw);
+      drawBtnTop.addEventListener("click", draw);
+
+      resetBtn.addEventListener("click", () => {
+        drawTotal = 0;
+        drawHistory = [];
+        stamp.textContent = "아직 추첨하지 않았어요";
+        drawCount.textContent = "0회";
+        renderTickets([]);
+        renderHistory();
+      });
+
+      updateCountButtons();
+      renderOfficialHistory();
+      draw();
+    </script>
+  </body>
+</html>
