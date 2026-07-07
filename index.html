@@ -6,18 +6,22 @@
     <title>로또 추첨기</title>
     <style>
       :root {
-        --primary: #e60023;
-        --primary-pressed: #cc001f;
-        --ink: #000000;
-        --ink-soft: #211922;
-        --body: #33332e;
-        --mute: #62625b;
-        --ash: #91918c;
-        --hairline: #dadad3;
-        --hairline-soft: #e5e5e0;
-        --canvas: #ffffff;
-        --surface-soft: #fbfbf9;
-        --surface-card: #f6f6f3;
+        --primary: #1ed760;
+        --primary-pressed: #18b34e;
+        --ink: #ffffff;
+        --ink-soft: #ffffff;
+        --body: #fdfdfd;
+        --mute: #b3b3b3;
+        --ash: #7c7c7c;
+        --hairline: #4d4d4d;
+        --hairline-soft: #2a2a2a;
+        --canvas: #121212;
+        --surface-soft: #121212;
+        --surface-card: #181818;
+        --surface-alt: #1f1f1f;
+        --shadow-heavy: rgba(0, 0, 0, 0.5) 0px 8px 24px;
+        --shadow-medium: rgba(0, 0, 0, 0.3) 0px 8px 8px;
+        --inset-border: rgb(18, 18, 18) 0px 1px 0px, rgb(124, 124, 124) 0px 0px 0px 1px inset;
       }
 
       * {
@@ -28,12 +32,25 @@
       body {
         margin: 0;
         min-height: 100%;
-        background: var(--surface-soft);
+        background: var(--canvas);
         color: var(--body);
       }
 
       body {
-        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-family:
+          "SpotifyMixUI",
+          "CircularSp",
+          "Helvetica Neue",
+          Helvetica,
+          Arial,
+          "Hiragino Sans",
+          "Hiragino Kaku Gothic ProN",
+          Meiryo,
+          sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(30, 215, 96, 0.12), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(83, 157, 245, 0.06), transparent 26%),
+          var(--canvas);
       }
 
       a {
@@ -49,9 +66,9 @@
         position: sticky;
         top: 0;
         z-index: 20;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--hairline);
+        background: rgba(18, 18, 18, 0.92);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--hairline-soft);
       }
 
       .topbar-inner {
@@ -67,7 +84,7 @@
         align-items: center;
         gap: 10px;
         font-weight: 700;
-        letter-spacing: -0.02em;
+        letter-spacing: 0;
         color: var(--ink);
       }
 
@@ -76,6 +93,7 @@
         height: 18px;
         border-radius: 9999px;
         background: var(--primary);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
 
       .nav-note {
@@ -91,8 +109,10 @@
         font: inherit;
         font-weight: 700;
         line-height: 1;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
         cursor: pointer;
-        transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+        transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
       }
 
       .cta:hover {
@@ -105,7 +125,8 @@
 
       .cta-primary {
         background: var(--primary);
-        color: var(--canvas);
+        color: #000000;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.5);
       }
 
       .cta-primary:hover {
@@ -113,12 +134,13 @@
       }
 
       .cta-secondary {
-        background: var(--hairline-soft);
+        background: var(--surface-alt);
         color: var(--ink);
+        box-shadow: var(--inset-border);
       }
 
       main {
-        padding: 32px 0 64px;
+        padding: 24px 0 56px;
       }
 
       .hero {
@@ -126,23 +148,24 @@
         grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
         gap: 24px;
         align-items: start;
-        padding: 28px 0 24px;
+        padding: 24px 0 18px;
       }
 
       .eyebrow {
         margin: 0 0 18px;
         color: var(--mute);
         font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
       }
 
       h1 {
         margin: 0;
         color: var(--ink);
-        font-size: clamp(48px, 7vw, 70px);
-        line-height: 1.08;
-        letter-spacing: -1.2px;
+        font-size: clamp(40px, 6vw, 56px);
+        line-height: 1.07;
+        letter-spacing: -0.28px;
         max-width: 11ch;
       }
 
@@ -162,10 +185,11 @@
       }
 
       .summary-card {
-        border: 1px solid var(--hairline);
-        border-radius: 16px;
-        background: var(--canvas);
+        border: 1px solid var(--hairline-soft);
+        border-radius: 8px;
+        background: linear-gradient(180deg, #1f1f1f, #181818);
         padding: 20px;
+        box-shadow: var(--shadow-heavy);
       }
 
       .summary-title {
@@ -193,7 +217,7 @@
       .chip {
         appearance: none;
         border: 1px solid var(--hairline);
-        background: var(--surface-card);
+        background: var(--surface-alt);
         color: var(--ink);
         border-radius: 9999px;
         padding: 8px 16px;
@@ -201,18 +225,20 @@
         font-size: 14px;
         font-weight: 700;
         line-height: 1;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
         cursor: pointer;
-        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
       }
 
       .chip:hover {
-        background: var(--hairline-soft);
+        background: #2a2a2a;
       }
 
       .chip.active {
         background: var(--ink);
         border-color: var(--ink);
-        color: var(--canvas);
+        color: #000000;
       }
 
       .meta-grid {
@@ -225,7 +251,7 @@
       .meta {
         border-radius: 16px;
         border: 1px solid var(--hairline);
-        background: var(--surface-card);
+        background: var(--surface-alt);
         padding: 16px;
       }
 
@@ -259,9 +285,9 @@
 
       .section-head h2 {
         margin: 0;
-        font-size: 28px;
+        font-size: 24px;
         line-height: 1.2;
-        letter-spacing: -1.2px;
+        letter-spacing: 0;
         color: var(--ink);
       }
 
@@ -280,14 +306,15 @@
       .ticket-card {
         break-inside: avoid;
         margin: 0 0 8px;
-        border-radius: 16px;
-        border: 1px solid var(--hairline);
-        background: var(--canvas);
+        border-radius: 8px;
+        border: 1px solid var(--hairline-soft);
+        background: linear-gradient(180deg, #1f1f1f, #181818);
         padding: 16px;
+        box-shadow: var(--shadow-medium);
       }
 
       .ticket-card.featured {
-        background: var(--surface-card);
+        background: #252525;
       }
 
       .ticket-top {
@@ -325,8 +352,8 @@
         border-radius: 9999px;
         display: grid;
         place-items: center;
-        border: 1px solid var(--hairline);
-        background: var(--surface-soft);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #1f1f1f;
         color: var(--ink);
         font-size: 14px;
         font-weight: 700;
@@ -339,7 +366,7 @@
         gap: 8px;
         border-radius: 9999px;
         background: var(--primary);
-        color: var(--canvas);
+        color: #000000;
         padding: 6px 12px;
         font-size: 12px;
         font-weight: 700;
@@ -360,7 +387,7 @@
       .empty-state {
         border: 1px dashed var(--hairline);
         border-radius: 16px;
-        background: var(--surface-soft);
+        background: var(--surface-card);
         padding: 24px;
         color: var(--mute);
         font-size: 14px;
@@ -376,10 +403,11 @@
       }
 
       .side-panel {
-        border-radius: 16px;
-        border: 1px solid var(--hairline);
-        background: var(--canvas);
+        border-radius: 8px;
+        border: 1px solid var(--hairline-soft);
+        background: linear-gradient(180deg, #1f1f1f, #181818);
         padding: 20px;
+        box-shadow: var(--shadow-heavy);
       }
 
       .side-panel h3 {
@@ -395,9 +423,9 @@
       }
 
       .history-item {
-        border-radius: 16px;
+        border-radius: 8px;
         border: 1px solid var(--hairline-soft);
-        background: var(--surface-card);
+        background: #1f1f1f;
         padding: 14px;
       }
 
@@ -460,7 +488,7 @@
         }
 
         h1 {
-          font-size: clamp(40px, 12vw, 56px);
+          font-size: clamp(36px, 12vw, 48px);
         }
 
         .topbar-inner {
@@ -493,7 +521,7 @@
           <span class="brand-mark"></span>
           <span>로또 추첨기</span>
         </div>
-        <div class="nav-note">크림 배경, 빨간 CTA, 카드 중심 구성</div>
+        <div class="nav-note">다크 테마, 그린 CTA, 필형 컨트롤</div>
         <button class="cta cta-primary" id="drawBtnTop" type="button">추첨하기</button>
       </div>
     </header>
@@ -502,11 +530,11 @@
       <div class="shell">
         <section class="hero">
           <div>
-            <p class="eyebrow">Pinterest 디자인 시스템 반영</p>
-            <h1>오늘의 번호를, 카드처럼 정리해서 뽑아보세요.</h1>
+            <p class="eyebrow">Spotify-inspired design system</p>
+            <h1>오늘의 번호를, 플레이리스트처럼 정리해서 뽑아보세요.</h1>
             <p class="lead">
               1부터 45까지 중복 없이 6개를 뽑고, 보너스 번호까지 같이 보여줍니다.
-              크림톤 크롬과 16px 카드, 빨간 주요 버튼을 적용해서 디자인 기준에 맞췄습니다.
+              어두운 몰입감과 초록 CTA, 필형 버튼으로 Spotify 느낌을 반영했습니다.
             </p>
             <div class="hero-actions">
               <button class="cta cta-primary" id="drawBtn" type="button">새 추첨</button>
@@ -582,16 +610,16 @@
             <h3>디자인 반영 포인트</h3>
             <div class="history-list">
               <div class="history-item">
-                <strong>크림 배경</strong>
-                <span>전체 표면을 밝고 따뜻한 톤으로 맞췄습니다.</span>
+                <strong>다크 서피스</strong>
+                <span>배경과 카드 모두 near-black 계열로 맞췄습니다.</span>
               </div>
               <div class="history-item">
-                <strong>빨간 CTA</strong>
-                <span>주요 액션만 Pinterest Red로 강조했습니다.</span>
+                <strong>그린 CTA</strong>
+                <span>주요 액션만 Spotify Green으로 강조했습니다.</span>
               </div>
               <div class="history-item">
-                <strong>16px 카드</strong>
-                <span>결과와 기록을 모두 둥근 카드로 정리했습니다.</span>
+                <strong>필형 버튼</strong>
+                <span>모든 버튼을 둥근 pill 형태로 정리했습니다.</span>
               </div>
             </div>
           </div>
