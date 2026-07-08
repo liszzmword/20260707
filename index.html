@@ -521,7 +521,7 @@
           <span class="brand-mark"></span>
           <span>로또 추첨기</span>
         </div>
-        <div class="nav-note">다크 테마, 그린 CTA, 필형 컨트롤</div>
+        <div class="nav-note" id="dbStatus">DB 연결 확인 중…</div>
         <button class="cta cta-primary" id="drawBtnTop" type="button">추첨하기</button>
       </div>
     </header>
@@ -627,7 +627,18 @@
       </div>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+      // Supabase 프로젝트 설정 — 대시보드 > Settings > API 값으로 교체하세요.
+      const SUPABASE_URL = "https://eyfyvlmxnfeelkxuktzt.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5Znl2bG14bmZlZWxreHVrdHp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzOTU1NTMsImV4cCI6MjA5ODk3MTU1M30.FcJOpnhl74mwuUr3X8YwCDQKCIdTEYWQoDBaUckW410";
+
+      const supabaseClient =
+        SUPABASE_URL.includes("YOUR-PROJECT") || SUPABASE_ANON_KEY.includes("YOUR-ANON")
+          ? null
+          : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
       const drawBtn = document.getElementById("drawBtn");
       const drawBtnTop = document.getElementById("drawBtnTop");
       const resetBtn = document.getElementById("resetBtn");
@@ -639,6 +650,7 @@
       const countLabel = document.getElementById("countLabel");
       const countButtons = Array.from(document.querySelectorAll("[data-count]"));
       const officialSource = document.getElementById("officialSource");
+      const dbStatus = document.getElementById("dbStatus");
 
       let drawTotal = 0;
       let selectedCount = 3;
@@ -913,6 +925,82 @@
         });
       }
 
+      function setDbStatus(message) {
+        dbStatus.textContent = message;
+      }
+
+      async function saveDraw(drawId, tickets) {
+        if (!supabaseClient) {
+          setDbStatus("DB 미연결 · 로컬에만 기록됩니다");
+          return;
+        }
+
+        const rows = tickets.map((ticket) => ({
+          draw_id: drawId,
+          numbers: ticket.numbers,
+          bonus: ticket.bonus,
+        }));
+
+        const { error } = await supabaseClient.from("lotto_draws").insert(rows);
+
+        if (error) {
+          console.error("Supabase 저장 실패:", error);
+          setDbStatus("DB 저장 실패 · 콘솔을 확인하세요");
+          return;
+        }
+
+        setDbStatus(`DB 저장 완료 · ${tickets.length}장`);
+      }
+
+      async function loadHistory() {
+        if (!supabaseClient) {
+          setDbStatus("DB 미연결 · 로컬에만 기록됩니다");
+          return;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("lotto_draws")
+          .select("draw_id, numbers, bonus, created_at")
+          .order("created_at", { ascending: false })
+          .limit(60);
+
+        if (error) {
+          console.error("Supabase 불러오기 실패:", error);
+          setDbStatus("DB 불러오기 실패 · 콘솔을 확인하세요");
+          return;
+        }
+
+        const groups = [];
+        const byId = new Map();
+
+        data.forEach((row) => {
+          if (!byId.has(row.draw_id)) {
+            const group = {
+              count: 0,
+              tickets: [],
+              time: formatTime(new Date(row.created_at)),
+            };
+            byId.set(row.draw_id, group);
+            groups.push(group);
+          }
+          const group = byId.get(row.draw_id);
+          group.tickets.push({ numbers: row.numbers, bonus: row.bonus });
+          group.count = group.tickets.length;
+        });
+
+        drawHistory = groups;
+        drawTotal = groups.length;
+        drawCount.textContent = `${drawTotal}회`;
+        renderHistory();
+
+        if (groups.length) {
+          renderTickets(groups[0].tickets, groups[0].time);
+          stamp.textContent = `${groups[0].time} 추첨`;
+        }
+
+        setDbStatus("DB 연결됨 · 기록 불러오기 완료");
+      }
+
       function updateCountButtons() {
         countButtons.forEach((button) => {
           const value = Number(button.dataset.count);
@@ -924,6 +1012,7 @@
       function draw() {
         const generated = Array.from({ length: selectedCount }, pickTicket);
         const timeLabel = formatTime(new Date());
+        const drawId = crypto.randomUUID();
 
         drawTotal += 1;
         drawHistory.unshift({
@@ -931,6 +1020,8 @@
           tickets: generated,
           time: timeLabel,
         });
+
+        saveDraw(drawId, generated);
 
         renderTickets(generated, timeLabel);
         renderHistory();
@@ -960,11 +1051,14 @@
         drawCount.textContent = "0회";
         renderTickets([]);
         renderHistory();
+        if (supabaseClient) {
+          setDbStatus("화면만 초기화됨 · DB 기록은 유지됩니다");
+        }
       });
 
       updateCountButtons();
       renderOfficialHistory();
-      draw();
+      loadHistory();
     </script>
   </body>
 </html>
