@@ -1018,10 +1018,15 @@
         countLabel.textContent = `${selectedCount}장`;
       }
 
-      function draw() {
+      function draw(source = "unknown") {
         const generated = Array.from({ length: selectedCount }, pickTicket);
         const timeLabel = formatTime(new Date());
         const drawId = crypto.randomUUID();
+
+        gtag("event", "lotto_draw", {
+          ticket_count: selectedCount,
+          trigger_source: source,
+        });
 
         drawTotal += 1;
         drawHistory.unshift({
@@ -1050,8 +1055,8 @@
         });
       });
 
-      drawBtn.addEventListener("click", draw);
-      drawBtnTop.addEventListener("click", draw);
+      drawBtn.addEventListener("click", () => draw("hero"));
+      drawBtnTop.addEventListener("click", () => draw("topbar"));
 
       resetBtn.addEventListener("click", () => {
         drawTotal = 0;
